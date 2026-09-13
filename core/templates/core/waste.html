@@ -1,0 +1,34 @@
+{% extends 'core/base.html' %}
+{% block title %}Waste Tracking - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <p class="eyebrow">Waste visibility</p>
+        <h1>Waste Breakdown</h1>
+        <canvas id="wasteChart"></canvas>
+        {% if not chart_values %}
+            <p class="muted">No current inventory is expired or expiring soon.</p>
+        {% endif %}
+        {{ chart_labels|json_script:"waste-chart-labels" }}
+        {{ chart_values|json_script:"waste-chart-values" }}
+    </div>
+    <div class="panel">
+        <h1>Waste History</h1>
+        <table>
+            <thead><tr><th>Expiry Date</th><th>Item</th><th>Quantity at Risk</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for item in waste_items %}
+                <tr>
+                    <td>{{ item.expiry_date }}</td>
+                    <td>{{ item.item_name }} ({{ item.category }})</td>
+                    <td>{{ item.quantity }}</td>
+                    <td><span class="badge status-{{ item.status|slugify }}">{{ item.status }}</span></td>
+                </tr>
+                {% empty %}
+                    <tr><td colspan="4"><span class="empty-state">No current inventory is expired or expiring soon.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

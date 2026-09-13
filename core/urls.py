@@ -1,0 +1,47 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('signup/', views.signup_view, name='signup'),
+    path('login/', views.login_view, name='login'),
+    path('forgot-password/', views.forgot_password_view, name='forgot_password'),
+    path('ngo/signup/', views.ngo_signup_view, name='ngo_signup'),
+    path('ngo/login/', views.ngo_login_view, name='ngo_login'),
+    path('ngo/donations/', views.ngo_donations, name='ngo_donations'),
+    path('ngo/donations/<int:donation_id>/accept/', views.accept_donation, name='accept_donation'),
+    path('ngo/donations/<int:donation_id>/receive/', views.receive_donation, name='receive_donation'),
+    path('ngo/donations/<int:donation_id>/reject/', views.reject_donation, name='reject_donation'),
+    path('admin-portal/', views.admin_portal, name='admin_portal'),
+    path('admin-portal/donations/<int:donation_id>/approve/', views.admin_approve_donation, name='admin_approve_donation'),
+    path('admin-portal/donations/<int:donation_id>/reject/', views.admin_reject_donation, name='admin_reject_donation'),
+    path('admin-portal/inventory/', views.admin_inventory, name='admin_inventory'),
+    path('admin-portal/inventory/<int:item_id>/status/', views.admin_inventory_status, name='admin_inventory_status'),
+    path('admin-portal/inventory/<int:item_id>/donate/', views.admin_inventory_donate, name='admin_inventory_donate'),
+    path('admin-portal/inventory/<int:item_id>/delete/', views.admin_inventory_delete, name='admin_inventory_delete'),
+    path('admin-portal/accounts/<int:user_id>/toggle/', views.toggle_account_status, name='toggle_account_status'),
+    path('admin-portal/accounts/<int:user_id>/delete/', views.delete_account, name='delete_account'),
+    path('logout/', views.logout_view, name='logout'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('inventory/', views.inventory, name='inventory'),
+    path('alerts/', views.alerts, name='alerts'),
+    path('items/<int:item_id>/used/', views.mark_used, name='mark_used'),
+    path('prediction/', views.prediction, name='prediction'),
+    path('waste/', views.waste_tracking, name='waste'),
+    path('donations/', views.donations, name='donations'),
+    path('usage-report/', views.usage_report, name='usage_report'),
+    path('usage-report/pdf/', views.usage_report_pdf, name='usage_report_pdf'),
+    path('donations/<int:donation_id>/complete/', views.complete_donation, name='complete_donation'),
+    path('profile/', views.profile, name='profile'),
+    
+    # Food Demand Prediction URLs
+    path('events/', views.events, name='events'),
+    path('events/<int:event_id>/', views.event_detail, name='event_detail'),
+    path('events/<int:event_id>/delete/', views.delete_event, name='delete_event'),
+    path('demand-prediction/', views.demand_prediction, name='demand_prediction'),
+    path('demand-prediction/save/<int:event_id>/', views.save_demand_prediction, name='save_demand_prediction'),
+    path('food-preparation-plan/', views.food_preparation_plan, name='food_preparation_plan'),
+    path('food-preparation-plan/<int:plan_id>/', views.plan_detail, name='plan_detail'),
+    path('food-preparation-plan/generate/<int:event_id>/', views.generate_prep_from_event, name='generate_prep_from_event'),
+]

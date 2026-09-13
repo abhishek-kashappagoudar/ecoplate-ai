@@ -1,0 +1,111 @@
+{% extends 'core/base.html' %}
+{% block title %}Event Details - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <h1>{{ event.event_name }}</h1>
+                <p style="color: #666; margin: 5px 0;">
+                    <strong>Date:</strong> {{ event.event_date }} 
+                    {% if event.event_time %} at {{ event.event_time }}{% endif %}
+                </p>
+                <p style="color: #666; margin: 5px 0;">
+                    <strong>Type:</strong> {{ event.event_type }} | <strong>Location:</strong> {{ event.location }}
+                </p>
+                <p style="color: #666; margin: 5px 0;">
+                    <strong>Expected Attendees:</strong> {{ event.estimated_attendees }}
+                </p>
+                {% if event.description %}
+                    <p style="margin: 10px 0; color: #555;">{{ event.description }}</p>
+                {% endif %}
+            </div>
+            <a href="{% url 'events' %}" class="btn secondary">Back to Events</a>
+        </div>
+    </div>
+    
+    <h2 style="margin-top: 20px;">Food Demand Prediction</h2>
+    
+    <div class="panel">
+        <h3>Predicted Demand Analysis</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Total Demand</p>
+                <h2 style="margin: 5px 0; color: #0066cc;">{{ demand_prediction.total_demand|floatformat:1 }} units</h2>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Per Person</p>
+                <h2 style="margin: 5px 0; color: #0066cc;">{{ demand_prediction.per_person|floatformat:2 }} units</h2>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Confidence</p>
+                <h2 style="margin: 5px 0; color: #0066cc;">{{ demand_prediction.confidence }}%</h2>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Event Multiplier</p>
+                <h2 style="margin: 5px 0; color: #0066cc;">{{ demand_prediction.event_type_multiplier }}x</h2>
+            </div>
+        </div>
+        
+        <div style="background: #f0f8ff; padding: 15px; border-radius: 4px; border-left: 4px solid #0066cc; margin-bottom: 20px;">
+            <strong>Why:</strong> {{ demand_prediction.reason }}
+        </div>
+        
+        <form method="post" action="{% url 'save_demand_prediction' event.id %}" style="margin-bottom: 20px;">
+            {% csrf_token %}
+            <button class="btn primary" type="submit">Save This Prediction</button>
+        </form>
+    </div>
+    
+    <h2>Recommended Food Items</h2>
+    <div class="panel">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+            {% for item in demand_prediction.suggestions.high_demand_items %}
+                <div style="background: #f9f9f9; padding: 10px; border-radius: 4px; border: 1px solid #ddd;">
+                    <p style="margin: 0; font-weight: bold; color: #0066cc;">{{ item }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <h2>Preparation Plan</h2>
+    <div class="panel">
+        <h3>Food Preparation Steps</h3>
+        {% for step in prep_plan.preparation_steps %}
+            <p style="margin: 8px 0;">{{ step }}</p>
+        {% endfor %}
+        
+        <div style="margin-top: 20px;">
+            <form method="get" action="{% url 'generate_prep_from_event' event.id %}">
+                <button class="btn primary" type="submit">Generate Full Preparation Plan</button>
+            </form>
+        </div>
+    </div>
+    
+    <h2>Timeline</h2>
+    <div class="panel">
+        {% for timeframe, task in prep_plan.timeline.items %}
+            <p style="margin: 8px 0;">
+                <strong>{{ timeframe }}:</strong> {{ task }}
+            </p>
+        {% endfor %}
+    </div>
+    
+    {% if previous_predictions %}
+        <h2>Previous Predictions for This Event</h2>
+        <div class="panel">
+            {% for pred in previous_predictions %}
+                <div style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px;">
+                    <p style="margin: 5px 0;">
+                        <strong>Predicted Demand:</strong> {{ pred.predicted_demand }} units
+                        <span style="color: #666; font-size: 0.9em;">
+                            ({{ pred.confidence_level }} confidence: {{ pred.confidence_score }}%)
+                        </span>
+                    </p>
+                    <p style="margin: 5px 0; font-size: 0.9em; color: #666;">{{ pred.created_at|date:"M d, Y" }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

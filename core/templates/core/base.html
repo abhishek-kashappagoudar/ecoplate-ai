@@ -1,0 +1,76 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
+    <meta name="description" content="EcoPlate AI - Smart food inventory and donation planner for hotels, restaurants, and NGOs">
+    <meta name="theme-color" content="#b24d33">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>{% block title %}EcoPlate AI{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'core/styles.css' %}?v=20">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{% static 'core/app.js' %}?v=3" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div class="app-shell">
+        <nav class="nav">
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark">E</span>
+                <span>
+                    <strong>EcoPlate AI</strong>
+                    <small>Waste to worth</small>
+                </span>
+            </a>
+            <div class="nav-links module-rail">
+                {% with active_url=request.resolver_match.url_name %}
+                <a class="nav-pill{% if active_url == 'home' %} active{% endif %}" {% if active_url == 'home' %}aria-current="page"{% endif %} href="{% url 'home' %}">Home</a>
+                {% if user.is_authenticated %}
+                    {% if user.role == 'Admin' %}
+                        <a class="nav-pill{% if active_url == 'admin_portal' %} active{% endif %}" {% if active_url == 'admin_portal' %}aria-current="page"{% endif %} href="{% url 'admin_portal' %}">Admin Portal</a>
+                    {% elif user.role == 'NGO' %}
+                        <a class="nav-pill{% if active_url == 'ngo_donations' %} active{% endif %}" {% if active_url == 'ngo_donations' %}aria-current="page"{% endif %} href="{% url 'ngo_donations' %}">Donations</a>
+                    {% else %}
+                        <a class="nav-pill{% if active_url == 'dashboard' %} active{% endif %}" {% if active_url == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Dashboard</a>
+                        <a class="nav-pill{% if active_url == 'inventory' %} active{% endif %}" {% if active_url == 'inventory' %}aria-current="page"{% endif %} href="{% url 'inventory' %}">Inventory</a>
+                        <a class="nav-pill{% if active_url == 'alerts' %} active{% endif %}" {% if active_url == 'alerts' %}aria-current="page"{% endif %} href="{% url 'alerts' %}">Alerts</a>
+                        <a class="nav-pill ai-nav{% if active_url == 'prediction' %} active{% endif %}" {% if active_url == 'prediction' %}aria-current="page"{% endif %} href="{% url 'prediction' %}">AI Prediction</a>
+                        <a class="nav-pill{% if active_url == 'waste' %} active{% endif %}" {% if active_url == 'waste' %}aria-current="page"{% endif %} href="{% url 'waste' %}">Waste</a>
+                        <a class="nav-pill{% if active_url == 'donations' or active_url == 'usage_report' %} active{% endif %}" {% if active_url == 'donations' or active_url == 'usage_report' %}aria-current="page"{% endif %} href="{% url 'donations' %}">Donation</a>
+                    {% endif %}
+                {% else %}
+                    <a class="nav-pill" href="#contact">Contact</a>
+                {% endif %}
+                {% endwith %}
+            </div>
+            <div class="account-actions">
+                {% if user.is_authenticated %}
+                    <a class="profile-chip" href="{% url 'profile' %}">
+                        <span>{{ user.name|default:user.email|slice:":1" }}</span>
+                        <strong>{{ user.name|default:user.email }}</strong>
+                    </a>
+                    <a class="logout-pill" href="{% url 'logout' %}">Logout</a>
+                {% else %}
+                    <a class="login-pill" href="{% url 'login' %}">Login</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <main id="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

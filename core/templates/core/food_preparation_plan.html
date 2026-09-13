@@ -1,0 +1,62 @@
+{% extends 'core/base.html' %}
+{% block title %}Food Preparation Plans - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <p class="eyebrow">Kitchen operations</p>
+        <h1>Create Preparation Plan</h1>
+        <p class="muted">Turn a forecast or event into a practical preparation checklist for the team.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">Create Plan</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h1>Your Preparation Plans</h1>
+        {% if plans %}
+        {% for plan in plans %}
+        <div class="plan-card" style="border: 1px solid #ddd; padding: 12px; margin-bottom: 10px; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h3 style="margin: 0 0 5px 0;">{{ plan.plan_name }}</h3>
+                    <p style="margin: 3px 0; font-size: 0.9em; color: #666;">
+                        <strong>Date:</strong> {{ plan.plan_date }} | <strong>Servings:</strong> {{
+                        plan.estimated_servings }}
+                    </p>
+                    <p style="margin: 3px 0; font-size: 0.9em;">
+                        <span style="
+                                    padding: 4px 8px;
+                                    border-radius: 3px;
+                                    font-size: 0.85em;
+                                    {% if plan.status == 'Completed' %}
+                                        background: #d4edda; color: #155724;
+                                    {% elif plan.status == 'In Progress' %}
+                                        background: #fff3cd; color: #856404;
+                                    {% elif plan.status == 'Cancelled' %}
+                                        background: #f8d7da; color: #721c24;
+                                    {% else %}
+                                        background: #e7e7ff; color: #004085;
+                                    {% endif %}
+                                ">
+                            {{ plan.status }}
+                        </span>
+                    </p>
+                    {% if plan.description %}
+                    <p style="margin: 5px 0; font-size: 0.85em; color: #555;">{{ plan.description }}</p>
+                    {% endif %}
+                </div>
+                <div style="text-align: right;">
+                    <a href="{% url 'plan_detail' plan.id %}" class="btn small primary">View</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="empty-state">No preparation plans yet. <a href="#" data-scroll-to-form>Create one now.</a></p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'core/base.html' %}
+{% block title %}Inventory - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <h1>Add Item</h1>
+        <p class="muted">Log a new stock item to keep purchases, expiry risk, and donation planning accurate.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">Add Item</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h1>Inventory</h1>
+        <p class="muted">Review stock status and expiration pressure before preparing meals or scheduling surplus donations.</p>
+        <form method="get" class="inventory-filter">
+            <label for="inventory-status">Show status</label>
+            <div class="filter-controls">
+                <select id="inventory-status" name="status">
+                    <option value="">All active inventory</option>
+                    <option value="Active" {% if status_filter == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Expiring Soon" {% if status_filter == 'Expiring Soon' %}selected{% endif %}>Expiring Soon</option>
+                    <option value="Expired" {% if status_filter == 'Expired' %}selected{% endif %}>Expired</option>
+                </select>
+                <button class="btn secondary small" type="submit">Apply Filter</button>
+                {% if status_filter %}<a class="link-btn small" href="{% url 'inventory' %}">Reset</a>{% endif %}
+            </div>
+        </form>
+        <table>
+            <thead><tr><th>Name</th><th>Category</th><th>Quantity</th><th>Expiry Date</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for item in items %}
+                    <tr class="row-status-{{ item.status|slugify }}"><td>{{ item.item_name }}</td><td>{{ item.category }}</td><td>{{ item.quantity }}</td><td>{{ item.expiry_date }}</td><td><span class="badge status-{{ item.status|slugify }}">{{ item.status }}</span></td></tr>
+                {% empty %}
+                    <tr><td colspan="5"><span class="empty-state">No {{ status_filter|default:'matching'|lower }} inventory items found.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="page">
+    <div class="panel">
+        <h1>Donated Items Tracking</h1>
+        <p class="muted">Every scheduled donation stays here, even after the item quantity is reduced from inventory.</p>
+        <p><a class="btn primary" href="{% url 'usage_report' %}">Generate AI PDF Report</a></p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Donated Qty</th>
+                    <th>Pickup Date</th>
+                    <th>Receiver</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for donation in donated_items %}
+                    <tr class="row-status-{{ donation.status|slugify }}">
+                        <td>{{ donation.display_food_name }}</td>
+                        <td>{{ donation.display_food_type }}</td>
+                        <td>{{ donation.quantity }}</td>
+                        <td>{{ donation.pickup_date }}</td>
+                        <td>
+                            {% if donation.ngo %}
+                                {{ donation.ngo.name|default:donation.ngo.email }}
+                            {% else %}
+                                Waiting for acceptance
+                            {% endif %}
+                        </td>
+                        <td><span class="badge status-{{ donation.status|slugify }}">{{ donation.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6"><span class="empty-state">No donated items tracked yet.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

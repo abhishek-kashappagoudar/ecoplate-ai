@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+{% block title %}Food Donation - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <p class="eyebrow">Surplus food workflow</p>
+        <h1>Food Donation</h1>
+        <p class="muted">Choose available inventory and an NGO partner. Submissions move through admin approval before pickup coordination.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">Submit for Admin Approval</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h1>Previous Donated Data</h1>
+        <p class="muted">All submitted donations stay here for hotel and restaurant reporting.</p>
+        <p><a class="btn primary" href="{% url 'usage_report' %}">Generate AI PDF Report</a></p>
+        {% for donation in donations %}
+            <article class="mini-row row-status-{{ donation.status|slugify }}">
+                <div>
+                    <strong>{{ donation.display_food_name }}</strong><br>
+                    Category: {{ donation.display_food_type }}<br>
+                    Donated: {{ donation.quantity }} units<br>
+                    Expiry: {% if donation.display_expiry_time %}{{ donation.display_expiry_time }}{% else %}Not provided{% endif %}<br>
+                    Pickup Location: {{ donation.display_pickup_location }}<br>
+                    Donation Time: {{ donation.donated_at|date:"M d, Y H:i" }}
+                    {% if donation.ngo %}
+                        <br><span class="muted">NGO Platform: {{ donation.ngo.name|default:donation.ngo.email }}</span>
+                    {% else %}
+                        <br><span class="muted">NGO Platform: Waiting for approval or acceptance</span>
+                    {% endif %}
+                    {% if donation.accepted_at %}
+                        <br><span class="muted">Accepted: {{ donation.accepted_at|date:"M d, Y H:i" }}</span>
+                    {% endif %}
+                    {% if donation.received_at %}
+                        <br><span class="muted">Received: {{ donation.received_at|date:"M d, Y H:i" }}</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="badge status-{{ donation.status|slugify }}">{{ donation.status }}</span>
+                </div>
+            </article>
+        {% empty %}
+            <p class="empty-state">No donations scheduled yet. Approved surplus will appear here with its full status history.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

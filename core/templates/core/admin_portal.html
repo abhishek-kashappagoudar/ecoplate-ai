@@ -1,0 +1,199 @@
+{% extends 'core/base.html' %}
+{% block title %}Admin Portal - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">Controlled admin workspace</p>
+        <h1>EcoPlate Admin Portal</h1>
+        <p class="muted">Manage hotel/restaurant accounts separately from NGO accounts, donation status, and AI production planning.</p>
+    </div>
+
+    <div class="metrics">
+        <div class="metric"><span>Total Accounts</span><strong>{{ stats.registered_accounts }}</strong></div>
+        <div class="metric"><span>Hotels / Restaurants</span><strong>{{ stats.food_accounts }}</strong></div>
+        <div class="metric"><span>Hotels</span><strong>{{ stats.hotel_accounts }}</strong></div>
+        <div class="metric"><span>Restaurants</span><strong>{{ stats.restaurant_accounts }}</strong></div>
+        <div class="metric"><span>NGOs</span><strong>{{ stats.ngo_accounts }}</strong></div>
+        <div class="metric"><span>Active</span><strong>{{ stats.active_accounts }}</strong></div>
+        <div class="metric"><span>Inactive</span><strong>{{ stats.inactive_accounts }}</strong></div>
+        <div class="metric"><span>Inventory Items</span><strong>{{ stats.inventory_items }}</strong></div>
+        <div class="metric"><span>Pending Donations</span><strong>{{ stats.pending_donations }}</strong></div>
+        <div class="metric"><span>Approved Donations</span><strong>{{ stats.approved_donations }}</strong></div>
+        <div class="metric"><span>Accepted by NGO</span><strong>{{ stats.accepted_donations }}</strong></div>
+        <div class="metric"><span>Received Donations</span><strong>{{ stats.received_donations }}</strong></div>
+    </div>
+
+    <section class="panel admin-section">
+        <h1>Pending Admin Approval</h1>
+        <p class="muted">Review submitted donations before they become visible in the NGO receiving workflow.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Food</th>
+                    <th>Donor</th>
+                    <th>Quantity</th>
+                    <th>Expiry</th>
+                    <th>Target NGO</th>
+                    <th>Donation Time</th>
+                    <th>Contact</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for donation in pending_admin_donations %}
+                    <tr>
+                        <td>{{ donation.display_food_name }}<br><span class="muted">{{ donation.display_food_type }}</span></td>
+                        <td>{{ donation.user.name|default:donation.user.email }}</td>
+                        <td>{{ donation.quantity }}</td>
+                        <td>{% if donation.display_expiry_time %}{{ donation.display_expiry_time }}{% else %}Not provided{% endif %}</td>
+                        <td>{% if donation.ngo %}{{ donation.ngo.name|default:donation.ngo.email }}{% else %}Any NGO{% endif %}</td>
+                        <td>{{ donation.donated_at|date:"M d, Y H:i" }}</td>
+                        <td>{{ donation.contact_details|default:donation.user.email }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <form method="post" action="{% url 'admin_approve_donation' donation.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <button class="link-btn complete-action" type="submit">Approve</button>
+                                </form>
+                                <form method="post" action="{% url 'admin_reject_donation' donation.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <button class="link-btn delete-link" type="submit">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8"><span class="empty-state">No donations are waiting for admin approval.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <div class="admin-grid">
+        <section class="panel">
+            <h1>Hotels & Restaurants</h1>
+
+            <div class="admin-list">
+                {% for account in food_accounts %}
+                    <article class="admin-row">
+                        <div>
+                            <strong>{{ account.name|default:account.email }}</strong>
+                            <span class="muted">{{ account.business_type }} account{% if account.location %} · {{ account.location }}{% endif %}</span>
+                            <span class="muted">{{ account.email }}</span>
+                        </div>
+                        <div class="row-actions admin-account-actions">
+                            <span class="badge {% if account.is_active %}status-active{% else %}status-expired{% endif %}">
+                                {% if account.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                            <form method="post" action="{% url 'toggle_account_status' account.id %}" class="inline-form">
+                                {% csrf_token %}
+                                <button class="link-btn" type="submit">{% if account.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                            </form>
+                            <a href="{% url 'delete_account' account.id %}" class="link-btn delete-link" data-confirm-message="Are you sure you want to permanently delete this account and all its data? This action cannot be undone.">Delete</a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p class="empty-state">No hotel or restaurant accounts found.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h1>NGO Accounts</h1>
+            <div class="admin-list">
+                {% for account in ngo_accounts %}
+                    <article class="admin-row">
+                        <div>
+                            <strong>{{ account.name|default:account.email }}</strong>
+                            <span class="muted">NGO account{% if account.location %} · {{ account.location }}{% endif %}</span>
+                            <span class="muted">{{ account.email }}</span>
+                        </div>
+                        <div class="row-actions admin-account-actions">
+                            <span class="badge {% if account.is_active %}status-active{% else %}status-expired{% endif %}">
+                                {% if account.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                            <form method="post" action="{% url 'toggle_account_status' account.id %}" class="inline-form">
+                                {% csrf_token %}
+                                <button class="link-btn" type="submit">{% if account.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                            </form>
+                            <a href="{% url 'delete_account' account.id %}" class="link-btn delete-link" data-confirm-message="Are you sure you want to permanently delete this account and all its data? This action cannot be undone.">Delete</a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p class="empty-state">No NGO accounts found.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="panel admin-section">
+        <h1>Donation Status</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Donor</th>
+                    <th>Receiver</th>
+                    <th>Quantity</th>
+                    <th>Pickup</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for donation in donations %}
+                    <tr>
+                        <td>{{ donation.display_food_name }}</td>
+                        <td>{{ donation.display_food_type }}</td>
+                        <td>{{ donation.user.name|default:donation.user.email }}</td>
+                        <td>
+                            {% if donation.ngo %}
+                                {{ donation.ngo.name|default:donation.ngo.email }}
+                            {% else %}
+                                Not accepted
+                            {% endif %}
+                        </td>
+                        <td>{{ donation.quantity }}</td>
+                        <td>{{ donation.pickup_date }}</td>
+                        <td><span class="badge status-{{ donation.status|slugify }}">{{ donation.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7"><span class="empty-state">No donations found.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel admin-section">
+        <h1>AI Production Quantity Workflow</h1>
+        <p class="muted">Forecasts show how much food each hotel or restaurant should prepare based on inventory, waste, donations, and upcoming events.</p>
+        <div class="workflow-list">
+            {% for item in production_workflow %}
+                <article class="workflow-card">
+                    <div>
+                        <h2>{{ item.account.name|default:item.account.email }}</h2>
+                        <p class="muted">{{ item.account.business_type }}{% if item.account.location %} · {{ item.account.location }}{% endif %}</p>
+                    </div>
+                    <div class="workflow-metrics">
+                        <span><strong>{{ item.today_prediction.predicted_demand|floatformat:1 }}</strong> units today</span>
+                        <span><strong>{{ item.weekly_demand }}</strong> units this week</span>
+                        <span><strong>{{ item.inventory_total }}</strong> units in stock</span>
+                    </div>
+                    <p>{{ item.recommendation }}</p>
+                    {% if item.upcoming_events %}
+                        <div class="event-strip">
+                            {% for event in item.upcoming_events %}
+                                <span>{{ event.event_name }} · {{ event.event_date }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="muted">No upcoming events added by this account.</p>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="empty-state">No restaurant accounts available for AI workflow.</p>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+{% endblock %}

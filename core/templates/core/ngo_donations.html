@@ -1,0 +1,72 @@
+{% extends 'core/base.html' %}
+{% block title %}NGO Donations - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">NGO receiving portal</p>
+        <h1>Available Food Donations</h1>
+        <p>Review approved surplus, accept what your organization can collect, and mark completed pickups when food arrives.</p>
+    </div>
+
+    <div class="metrics">
+        <div class="metric"><span>Available</span><strong>{{ stats.available }}</strong></div>
+        <div class="metric"><span>Accepted</span><strong>{{ stats.accepted }}</strong></div>
+        <div class="metric"><span>Received</span><strong>{{ stats.received }}</strong></div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="panel">
+            <h1>Pickup Requests</h1>
+            {% for donation in available_donations %}
+                <article class="donation-card">
+                    <div>
+                        <h2>{{ donation.display_food_name }}</h2>
+                        <p>{{ donation.display_food_type }} - {{ donation.quantity }} units</p>
+                        <p class="muted">Donor: {{ donation.user.name|default:donation.user.email }}</p>
+                        <p class="muted">Pickup Location: {{ donation.display_pickup_location }}</p>
+                        <p class="muted">Donation Time: {{ donation.donated_at|date:"M d, Y H:i" }}</p>
+                        <p class="muted">Expiry: {% if donation.display_expiry_time %}{{ donation.display_expiry_time }}{% else %}Not provided{% endif %}</p>
+                    </div>
+                    <div class="row-actions">
+                        <form method="post" action="{% url 'accept_donation' donation.id %}">
+                            {% csrf_token %}
+                            <button class="btn primary" type="submit">Accept Donation</button>
+                        </form>
+                        <form method="post" action="{% url 'reject_donation' donation.id %}">
+                            {% csrf_token %}
+                            <button class="btn secondary" type="submit">Reject Donation</button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="empty-state">No pending donations are available right now.</p>
+            {% endfor %}
+        </div>
+
+        <div class="panel">
+            <h1>My Receiving List</h1>
+            {% for donation in accepted_donations %}
+                <article class="mini-row row-status-{{ donation.status|slugify }}">
+                    <div>
+                        <strong>{{ donation.display_food_name }}</strong><br>
+                        {{ donation.display_food_type }} - {{ donation.quantity }} units from {{ donation.user.name|default:donation.user.email }}<br>
+                        <span class="muted">Pickup Location: {{ donation.display_pickup_location }}</span><br>
+                        <span class="muted">Donation Time: {{ donation.donated_at|date:"M d, Y H:i" }}</span>
+                    </div>
+                    <div>
+                        <span class="badge status-{{ donation.status|slugify }}">{{ donation.status }}</span>
+                        {% if donation.status == 'Accepted by NGO' %}
+                            <form method="post" action="{% url 'receive_donation' donation.id %}">
+                                {% csrf_token %}
+                                <button class="link-btn complete-action" type="submit">Mark as Completed</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <p class="empty-state">You have not accepted any donations yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

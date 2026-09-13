@@ -1,0 +1,131 @@
+{% extends 'core/base.html' %}
+{% block title %}Generate Preparation Plan - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <h1>Generate Preparation Plan</h1>
+    
+    <div class="panel">
+        <h2>Event Details</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Event Name</p>
+                <h3 style="margin: 5px 0;">{{ event.event_name }}</h3>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Event Date</p>
+                <h3 style="margin: 5px 0;">{{ event.event_date }}</h3>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Expected Attendees</p>
+                <h3 style="margin: 5px 0;">{{ event.estimated_attendees }}</h3>
+            </div>
+            <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; background: #f9f9f9;">
+                <p style="color: #666; font-size: 0.9em; margin: 0;">Location</p>
+                <h3 style="margin: 5px 0;">{{ event.location }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="panel">
+        <h2>Demand & Preparation Summary</h2>
+        <div style="background: #f0f8ff; padding: 15px; border-radius: 4px; border-left: 4px solid #0066cc; margin-bottom: 20px;">
+            <p style="margin: 5px 0;"><strong>Total Food Demand:</strong> {{ prep_plan.total_demand|floatformat:1 }} units</p>
+            <p style="margin: 5px 0;"><strong>Per Person Average:</strong> {{ per_person_average|floatformat:1 }} units per person</p>
+            <p style="margin: 5px 0;"><strong>Recommended Servings:</strong> {{ event.estimated_attendees }} people</p>
+        </div>
+    </div>
+    
+    <div class="panel">
+        <h2>Available Inventory Items</h2>
+        {% if prep_plan.available_items %}
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background: #f9f9f9; border-bottom: 2px solid #ddd;">
+                        <th style="padding: 10px; text-align: left;">Item</th>
+                        <th style="padding: 10px; text-align: left;">Category</th>
+                        <th style="padding: 10px; text-align: left;">Available Qty</th>
+                        <th style="padding: 10px; text-align: left;">Expiry Date</th>
+                        <th style="padding: 10px; text-align: left;">Priority</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in prep_plan.available_items %}
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 10px;">{{ item.item }}</td>
+                            <td style="padding: 10px;">{{ item.category }}</td>
+                            <td style="padding: 10px;">{{ item.available_qty|floatformat:1 }} units</td>
+                            <td style="padding: 10px;">{{ item.expiry_date }}</td>
+                            <td style="padding: 10px;">
+                                <span style="
+                                    padding: 3px 8px;
+                                    border-radius: 3px;
+                                    font-size: 0.85em;
+                                    {% if item.urgency == 'Use First' %}
+                                        background: #fff3cd; color: #856404;
+                                    {% else %}
+                                        background: #e7e7ff; color: #004085;
+                                    {% endif %}
+                                ">
+                                    {{ item.urgency }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No suitable inventory items found for this event type.</p>
+        {% endif %}
+    </div>
+    
+    <div class="panel">
+        <h2>Preparation Steps</h2>
+        <ol style="margin: 10px 0; padding-left: 20px;">
+            {% for step in prep_plan.preparation_steps %}
+                <li style="margin: 8px 0;">{{ step }}</li>
+            {% endfor %}
+        </ol>
+    </div>
+    
+    <div class="panel">
+        <h2>Shopping List</h2>
+        <p><strong>Note:</strong> {{ prep_plan.shopping_list.note }}</p>
+        {% if prep_plan.shopping_list.items_to_procure.primary %}
+            <h3>Primary Items</h3>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                {% for item in prep_plan.shopping_list.items_to_procure.primary %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if prep_plan.shopping_list.items_to_procure.secondary %}
+            <h3>Secondary Items</h3>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                {% for item in prep_plan.shopping_list.items_to_procure.secondary %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    
+    <div class="panel">
+        <h2>Preparation Timeline</h2>
+        {% for timeframe, task in prep_plan.timeline.items %}
+            <div style="margin: 10px 0; padding: 10px; border-left: 4px solid #0066cc; background: #f9f9f9;">
+                <p style="margin: 0; font-weight: bold;">{{ timeframe }}</p>
+                <p style="margin: 5px 0; color: #666;">{{ task }}</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="panel" style="background: #f0f8ff; border: 1px solid #0066cc;">
+        <h2>Create This Preparation Plan</h2>
+        <p>Click the button below to save this preparation plan to your account. You can then update its status as you progress.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            <button class="btn primary" type="submit">Create Preparation Plan</button>
+            <a href="{% url 'event_detail' event.id %}" class="btn secondary" style="margin-left: 10px;">Cancel</a>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'core/base.html' %}
+{% block title %}Food Demand Prediction - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">AI planning workspace</p>
+        <h1>Food Demand Prediction Hub</h1>
+        <p>Use upcoming events and recent demand signals to prepare the right amount of food with less guesswork.</p>
+    </div>
+    
+    <div class="panel">
+        <h2>Coming Up Events</h2>
+        {% if upcoming_predictions %}
+            <div class="legacy-grid">
+                {% for pred in upcoming_predictions %}
+                    <div class="legacy-tile">
+                        <h3>{{ pred.event.event_name }}</h3>
+                        <p class="compact-copy">
+                            <strong>Date:</strong> {{ pred.event.event_date }}
+                        </p>
+                        <p class="compact-copy">
+                            <strong>Type:</strong> {{ pred.event.event_type }}
+                        </p>
+                        <p class="compact-copy">
+                            <strong>Attendees:</strong> {{ pred.event.estimated_attendees }}
+                        </p>
+                        <div class="forecast-callout">
+                            <p>
+                                <strong>Predicted Demand: {{ pred.total_demand|floatformat:1 }} units</strong>
+                            </p>
+                            <p class="compact-copy">
+                                Per person: {{ pred.per_person|floatformat:2 }} | Confidence: {{ pred.confidence }}%
+                            </p>
+                        </div>
+                        <a href="{% url 'event_detail' pred.event.id %}" class="btn small primary">View Details</a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-state">No upcoming events. <a href="{% url 'events' %}">Create an event</a> to get started with demand prediction.</p>
+        {% endif %}
+    </div>
+    
+    <h2>7-Day Demand Forecast</h2>
+    <div class="panel">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Predicted Demand</th>
+                    <th>Confidence</th>
+                    <th>Events</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in next_7_days %}
+                    <tr>
+                        <td>{{ day.date|date:"M d, Y" }}</td>
+                        <td>{{ day.predicted_demand|floatformat:1 }} units</td>
+                        <td>{{ day.confidence }}%</td>
+                        <td>
+                            {% if day.has_events %}
+                                <span class="badge urgency-medium">
+                                    {{ day.events|length }} event(s)
+                                </span>
+                            {% else %}
+                                <span class="muted compact-copy">Regular day</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <h2>Quick Actions</h2>
+    <div class="panel">
+        <div class="quick-action-grid">
+            <a href="{% url 'events' %}" class="btn primary">
+                <strong>Create New Event</strong>
+                <p>Plan for upcoming events</p>
+            </a>
+            <a href="{% url 'food_preparation_plan' %}" class="btn primary">
+                <strong>View Prep Plans</strong>
+                <p>Check food preparation plans</p>
+            </a>
+            <a href="{% url 'inventory' %}" class="btn secondary">
+                <strong>Check Inventory</strong>
+                <p>Review available items</p>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

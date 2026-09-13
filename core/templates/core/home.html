@@ -1,0 +1,56 @@
+{% extends 'core/base.html' %}
+{% block title %}EcoPlate AI - Home{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="motion-field">
+        <span class="float-symbol s1">AI</span>
+        <span class="float-symbol s2">%</span>
+        <span class="float-symbol s3">+</span>
+        <span class="float-symbol s4">0</span>
+        <span class="float-symbol s5">kg</span>
+    </div>
+    <div class="hero-content">
+        <p class="eyebrow">Smart food inventory and donation planner</p>
+        <h1>Plan better plates. Waste less food.</h1>
+        <p class="hero-copy">EcoPlate AI helps restaurants, hotels, and NGOs forecast demand, reduce spoilage, and coordinate donations with clarity before surplus becomes waste.</p>
+         <div class="hero-actions">
+            <a class="btn primary" href="{% url 'signup' %}">Register</a>
+            <a class="btn secondary" href="{% url 'login' %}">Login</a>
+        </div>
+    </div>
+    <div class="virtual-plate" aria-hidden="true">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="plate-core">
+            <span>AI</span>
+            <strong>EcoPlate</strong>
+        </div>
+        <div class="node n1">Expiry</div>
+        <div class="node n2">Donate</div>
+        <div class="node n3">Predict</div>
+    </div>
+</section>
+
+<section class="highlights">
+    <article class="card glow">
+        <span class="icon">AI</span>
+        <h2>Demand Forecasting</h2>
+        <p>Use inventory, events, and waste history to estimate what needs preparing next.</p>
+    </article>
+    <article class="card glow">
+        <span class="icon">%</span>
+        <h2>Waste Visibility</h2>
+        <p>Spot expiry pressure, measure waste patterns, and act before good food is lost.</p>
+    </article>
+    <article class="card glow">
+        <span class="icon">+</span>
+        <h2>Donation Flow</h2>
+        <p>Schedule surplus pickups and keep restaurant and admin status aligned.</p>
+    </article>
+</section>
+
+<section id="contact" class="contact-band">
+    <h2>Let’s make food planning smarter</h2>
+    <p>Need a demo, onboarding help, or a custom waste-reduction workflow for your team? Reach out at hello@ecoplate.local.</p>
+</section>
+{% endblock %}

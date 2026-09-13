@@ -1,0 +1,28 @@
+{% extends 'core/base.html' %}
+{% block title %}Profile - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <p class="eyebrow">Account settings</p>
+        <h1>Profile</h1>
+        <p class="muted">Keep your organization details current so reports and partner workflows stay accurate.</p>
+        <p><strong>Name:</strong> {{ user.name }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ profile_form.as_p }}
+            <button class="btn primary" name="save_profile" type="submit">Edit Profile</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h1>Change Password</h1>
+        <p class="muted">Use a strong password that you do not reuse elsewhere.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ password_form.as_p }}
+            <button class="btn secondary" name="change_password" type="submit">Change Password</button>
+        </form>
+        <a class="btn primary" href="{% url 'logout' %}">Logout</a>
+    </div>
+</section>
+{% endblock %}

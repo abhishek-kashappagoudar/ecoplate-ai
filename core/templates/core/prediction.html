@@ -1,0 +1,97 @@
+{% extends 'core/base.html' %}
+{% block title %}AI Food Preparation Prediction - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">AI prediction</p>
+        <h1>Inventory Needed</h1>
+        <p class="muted">Inventory need is calculated from the selected date. Days 1, 5, 10, 15, 20, 25, and 31 are treated as rush days.</p>
+    </div>
+
+    <div class="panel">
+        <h1>Check One Item</h1>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">Get Prediction</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h1>Preparation Summary for {{ target_date }}</h1>
+        <div class="workflow-metrics">
+            <span><strong>{{ total_to_prepare }}</strong> units needed</span>
+            <span><strong>{{ total_available }}</strong> units in stock</span>
+            <span><strong>{{ total_predicted_waste }}</strong> extra units needed</span>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h1>Inventory Needed By Item</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Food Item</th>
+                    <th>Category</th>
+                    <th>Stock</th>
+                    <th>Day Type</th>
+                    <th>Needed</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in preparation_rows %}
+                    <tr class="row-status-{{ row.item.status|slugify }}">
+                        <td>{{ row.item.item_name }}</td>
+                        <td>{{ row.item.category }}</td>
+                        <td>{{ row.item.quantity|floatformat:1 }}</td>
+                        <td>{{ row.demand_level }} ({{ row.waste_percent|floatformat:0 }}%)</td>
+                        <td><strong>{{ row.prepare_quantity|floatformat:1 }} units</strong></td>
+                        <td>{{ row.action }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6"><span class="empty-state">No active inventory available for prediction.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if result %}
+        <div class="panel">
+            <h1>Selected Item Result</h1>
+            <p><strong>{{ result.item.item_name }}</strong> ({{ result.item.category }})</p>
+            <p>Inventory needed: <strong>{{ result.predicted_waste|floatformat:1 }} units</strong></p>
+            <p>{{ result.suggestion }}</p>
+            {% if ai_output %}
+                <p class="muted">{{ ai_output.confidence }}% confidence using {{ ai_output.engine }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="panel">
+        <h1>Recent Predictions</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Inventory Needed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prediction in predictions %}
+                    <tr>
+                        <td>{{ prediction.item.item_name }}</td>
+                        <td>{{ prediction.item.category }}</td>
+                        <td>{{ prediction.date }}</td>
+                        <td>{{ prediction.predicted_waste|floatformat:1 }} units</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4"><span class="empty-state">No predictions yet.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

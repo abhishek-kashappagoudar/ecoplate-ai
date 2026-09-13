@@ -1,0 +1,116 @@
+{% extends 'core/base.html' %}
+{% block title %}Plan Details - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="panel">
+        <p class="eyebrow">Kitchen operations</p>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+                <h1>{{ plan.plan_name }}</h1>
+                <p style="color: #666; margin: 5px 0;">
+                    <strong>Date:</strong> {{ plan.plan_date }} | <strong>Estimated Servings:</strong> {{ plan.estimated_servings }}
+                </p>
+                <p style="margin: 10px 0;">
+                    <span style="
+                        padding: 6px 12px;
+                        border-radius: 4px;
+                        font-weight: bold;
+                        {% if plan.status == 'Completed' %}
+                            background: #d4edda; color: #155724;
+                        {% elif plan.status == 'In Progress' %}
+                            background: #fff3cd; color: #856404;
+                        {% elif plan.status == 'Cancelled' %}
+                            background: #f8d7da; color: #721c24;
+                        {% else %}
+                            background: #e7e7ff; color: #004085;
+                        {% endif %}
+                    ">
+                        Status: {{ plan.status }}
+                    </span>
+                </p>
+                {% if plan.description %}
+                    <p style="margin: 10px 0; color: #555;">{{ plan.description }}</p>
+                {% endif %}
+                {% if plan.event %}
+                    <p style="margin: 10px 0;">
+                        <strong>Related Event:</strong> <a href="{% url 'event_detail' plan.event.id %}">{{ plan.event.event_name }}</a>
+                    </p>
+                {% endif %}
+            </div>
+            <a href="{% url 'food_preparation_plan' %}" class="btn secondary">Back</a>
+        </div>
+    </div>
+    
+    {% if plan.status != 'Completed' %}
+        <div class="panel">
+            <h2>Update Status</h2>
+            <form method="post">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                    {% if plan.status == 'Planned' %}
+                        <button type="submit" name="action" value="In Progress" class="btn primary">Start Preparation</button>
+                    {% endif %}
+                    {% if plan.status != 'Completed' %}
+                        <button type="submit" name="action" value="Completed" class="btn primary">Mark Completed</button>
+                    {% endif %}
+                    {% if plan.status != 'Cancelled' %}
+                        <button type="submit" name="action" value="Cancelled" class="btn danger" data-confirm-message="Cancel this plan?">Cancel</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    {% endif %}
+    
+    <div class="panel">
+        <h2>Items to Prepare</h2>
+        {% if plan.items_to_prepare %}
+            <div style="background: #f9f9f9; padding: 15px; border-radius: 4px; border-left: 4px solid #0066cc; font-family: monospace; font-size: 0.9em; white-space: pre-wrap; word-wrap: break-word;">
+                {{ plan.items_to_prepare }}
+            </div>
+        {% else %}
+            <p class="empty-state">No specific items listed for this plan.</p>
+        {% endif %}
+    </div>
+    
+    {% if plan.notes %}
+        <div class="panel">
+            <h2>Notes</h2>
+            <p>{{ plan.notes }}</p>
+        </div>
+    {% endif %}
+    
+    {% if related_predictions %}
+        <div class="panel">
+            <h2>Related Demand Predictions</h2>
+            {% for pred in related_predictions %}
+                <div style="border-bottom: 1px solid #eee; padding: 10px 0; margin: 10px 0;">
+                    <p style="margin: 5px 0;">
+                        <strong>Predicted Demand:</strong> {{ pred.predicted_demand }} units
+                    </p>
+                    <p style="margin: 5px 0; font-size: 0.9em; color: #666;">
+                        <strong>Confidence:</strong> {{ pred.confidence_level }} ({{ pred.confidence_score }}%)
+                    </p>
+                    <p style="margin: 5px 0; font-size: 0.9em; color: #666;">
+                        <strong>Reason:</strong> {{ pred.reason }}
+                    </p>
+                    <p style="margin: 5px 0; font-size: 0.85em; color: #999;">{{ pred.created_at|date:"M d, Y H:i" }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    
+    <div class="panel" style="background: #f9f9f9;">
+        <h3>Plan Timeline</h3>
+        <ul style="margin: 0; padding-left: 20px;">
+            <li>Review all requirements and inventory</li>
+            <li>Procure missing items if needed</li>
+            <li>Prepare ingredients (prep work)</li>
+            <li>Cook main items</li>
+            <li>Set up serving stations</li>
+            <li>Execute service</li>
+            <li>Clean up and store leftovers</li>
+            <li>Track waste and usage data</li>
+        </ul>
+    </div>
+</section>
+{% endblock %}

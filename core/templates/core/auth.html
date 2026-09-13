@@ -1,0 +1,64 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if mode == 'signup' or mode == 'ngo_signup' %}Signup{% elif mode == 'forgot_password' %}Forgot Password{% else %}Login{% endif %} - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+    <div class="panel auth-panel">
+        <p class="eyebrow">{% if mode == 'ngo_login' or mode == 'ngo_signup' %}For community partners{% else %}For food teams{% endif %}</p>
+        <h1>
+            {% if mode == 'signup' or mode == 'ngo_signup' %}Create Account{% elif mode == 'forgot_password' %}Forgot Password{% else %}Login{% endif %}
+        </h1>
+        {% if mode == 'signup' or mode == 'ngo_signup' %}
+            <p class="muted">Set up your EcoPlate workspace to manage food planning, expiry risk, and surplus donations.</p>
+        {% elif mode == 'forgot_password' %}
+            <p class="muted">Recover access securely and return to your food coordination workspace.</p>
+        {% else %}
+            <p class="muted">Sign in to continue planning meals and moving surplus food where it can help.</p>
+        {% endif %}
+        {% if error %}<p class="error">{{ error }}</p>{% endif %}
+        <form method="post" class="form">
+            {% csrf_token %}
+            {% if mode == 'signup' or mode == 'ngo_signup' %}
+                {{ form.as_p }}
+                <button class="btn primary" type="submit">Register</button>
+                {% if mode == 'ngo_signup' %}
+                    <p>Already registered? <a href="{% url 'login' %}">Login</a></p>
+                {% else %}
+                    <p>Already registered? <a href="{% url 'login' %}">Login</a></p>
+                {% endif %}
+            {% elif mode == 'forgot_password' %}
+                {% if reset_email %}
+                    {% if otp_verified %}
+                        <p class="muted">OTP verified for {{ reset_email }}. Set your new password.</p>
+                        {{ otp_form.as_p }}
+                        <button class="btn primary" name="reset_password" type="submit">Change Password</button>
+                    {% else %}
+                        <p class="muted">Enter the OTP sent to {{ reset_email }}. You can open Gmail on your mobile to view it.</p>
+                        {{ verify_form.as_p }}
+                        <button class="btn primary" name="verify_otp" type="submit">Verify OTP</button>
+                        <button class="btn secondary" name="send_otp" type="submit" formnovalidate>Resend OTP</button>
+                    {% endif %}
+                {% else %}
+                    <p class="muted">Enter your registered email to receive an OTP in Gmail for your hotel, restaurant, NGO, or admin account.</p>
+                    {{ form.as_p }}
+                    <button class="btn primary" name="send_otp" type="submit">Send OTP</button>
+                {% endif %}
+                {% if login_url_name == 'ngo_login' %}
+                    <p><a href="{% url 'ngo_login' %}">Back to NGO Login</a></p>
+                {% else %}
+                    <p><a href="{% url 'login' %}">Back to Login</a></p>
+                {% endif %}
+            {% else %}
+                <p><label for="login-email">Email</label><input id="login-email" type="email" name="email" autocomplete="email" required></p>
+                <p><label for="login-password">Password</label><input id="login-password" type="password" name="password" autocomplete="current-password" required></p>
+                <button class="btn primary" type="submit">Login</button>
+                <p><a href="{% url 'forgot_password' %}{% if mode == 'ngo_login' %}?next=ngo{% endif %}">Forgot password?</a></p>
+                {% if mode == 'ngo_login' %}
+                    <p><a href="{% url 'login' %}">Restaurant Login</a></p>
+                {% else %}
+                    <p><a href="{% url 'signup' %}">Register</a></p>
+                {% endif %}
+            {% endif %}
+        </form>
+    </div>
+</section>
+{% endblock %}

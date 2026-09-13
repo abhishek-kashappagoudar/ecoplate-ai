@@ -1,0 +1,57 @@
+{% extends 'core/base.html' %}
+{% block title %}Confirm Account Deletion - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">⚠️ Confirmation Required</p>
+        <h1>Delete Account Permanently</h1>
+        <p class="muted">This action cannot be undone. All data associated with this account will be permanently deleted.</p>
+    </div>
+
+    <div class="panel warning-panel">
+        <div class="warning-content">
+            <h2>Account Information</h2>
+            <div class="account-summary">
+                <p><strong>Name:</strong> {{ account.name|default:account.email }}</p>
+                <p><strong>Email:</strong> {{ account.email }}</p>
+                <p><strong>Role:</strong> {{ account.role }}</p>
+                {% if account.business_type %}
+                    <p><strong>Business Type:</strong> {{ account.business_type }}</p>
+                {% endif %}
+                {% if account.location %}
+                    <p><strong>Location:</strong> {{ account.location }}</p>
+                {% endif %}
+            </div>
+
+            <h3>Data to be Deleted</h3>
+            <p class="warning-copy">
+                ⚠️ The following data associated with this account will be permanently removed:
+            </p>
+            <ul class="warning-copy">
+                <li>All inventory items and their history</li>
+                <li>All waste records and tracking data</li>
+                <li>All food donations (sent and received)</li>
+                <li>All AI predictions and forecasts</li>
+                <li>All events and preparation plans</li>
+                <li>All demand predictions</li>
+                <li>User profile and authentication data</li>
+            </ul>
+        </div>
+
+        <div class="row-actions confirmation-actions">
+            <a href="{% url 'admin_portal' %}" class="btn secondary">Cancel</a>
+            <form method="post" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn danger">
+                    Permanently Delete Account
+                </button>
+            </form>
+        </div>
+
+        <p class="muted confirmation-note">
+            Once deleted, this action cannot be reversed. Please make sure you have a backup if needed.
+        </p>
+    </div>
+</section>
+
+{% endblock %}

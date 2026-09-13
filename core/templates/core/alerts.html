@@ -1,0 +1,35 @@
+{% extends 'core/base.html' %}
+{% block title %}Expiry Alerts - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">Inventory attention</p>
+        <h1>Expiry Alerts</h1>
+        <p>Items needing action right now. Use them, donate them, or review the stock before it becomes waste.</p>
+    </div>
+    <div class="list">
+        {% for item in items %}
+            <article class="panel row-card row-status-{{ item.status|slugify }}">
+                <div>
+                    <h2>{{ item.item_name }}</h2>
+                    <p>{{ item.category }} - {{ item.quantity }} units expire on {{ item.expiry_date }}</p>
+                    <span class="badge status-{{ item.status|slugify }}">{{ item.status }}</span>
+                </div>
+                <div class="row-actions">
+                    {% if item.status == 'Expired' %}
+                        <span class="muted">Expired - review waste records</span>
+                    {% else %}
+                        <form class="inline-form" method="post" action="{% url 'mark_used' item.id %}">
+                            {% csrf_token %}
+                            <button class="btn action-used" type="submit">Mark as Used</button>
+                        </form>
+                        <a class="btn action-donate" href="{% url 'donations' %}?item={{ item.id }}">Donate</a>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <div class="panel empty-state"><p>No expiring or expired items. Your current inventory is in good shape.</p></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

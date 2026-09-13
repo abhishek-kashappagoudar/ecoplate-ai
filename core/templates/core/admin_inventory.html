@@ -1,0 +1,168 @@
+{% extends 'core/base.html' %}
+{% block title %}Hotel & Restaurant Inventory - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">Inventory control</p>
+        <h1>Hotel & Restaurant Inventory</h1>
+        <p class="muted">Add food stock for any registered hotel or restaurant and monitor expiry, use, and donation status in one place.</p>
+    </div>
+
+    <div class="metrics">
+        <div class="metric"><span>Total Items</span><strong>{{ stats.total_items }}</strong></div>
+        <div class="metric"><span>Total Quantity</span><strong>{{ stats.total_quantity }}</strong></div>
+        <div class="metric"><span>Active</span><strong>{{ stats.active_items }}</strong></div>
+        <div class="metric"><span>Expiring Soon</span><strong>{{ stats.expiring_items }}</strong></div>
+        <div class="metric"><span>Expired</span><strong>{{ stats.expired_items }}</strong></div>
+    </div>
+
+    <div class="admin-grid">
+        <section class="panel">
+            <h1>Add Inventory</h1>
+            <p class="muted">Record stock on behalf of a hotel or restaurant and keep the preparation forecast current.</p>
+            <form method="post" class="form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn primary" type="submit">Add to Inventory</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h1>Filters</h1>
+            <p class="muted">Narrow the operational view by account, business type, status, or category.</p>
+            <form method="get" class="form">
+                <p>
+                    <label for="account-filter">Hotel or Restaurant</label>
+                    <select id="account-filter" name="account">
+                        <option value="">All accounts</option>
+                        {% for account in food_accounts %}
+                            <option value="{{ account.id }}" {% if selected_account == account.id|stringformat:"s" %}selected{% endif %}>
+                                {{ account.business_type }} - {{ account.name|default:account.email }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="type-filter">Business Type</label>
+                    <select id="type-filter" name="type">
+                        <option value="">All types</option>
+                        <option value="Hotel" {% if selected_type == 'Hotel' %}selected{% endif %}>Hotels</option>
+                        <option value="Restaurant" {% if selected_type == 'Restaurant' %}selected{% endif %}>Restaurants</option>
+                    </select>
+                </p>
+                <p>
+                    <label for="status-filter">Status</label>
+                    <select id="status-filter" name="status">
+                        <option value="">All statuses</option>
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <p>
+                    <label for="category-filter">Category</label>
+                    <select id="category-filter" name="category">
+                        <option value="">All categories</option>
+                        {% for value, label in category_choices %}
+                            <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </p>
+                <div class="row-actions filter-actions">
+                    <button class="btn primary" type="submit">Apply Filters</button>
+                    <a class="link-btn" href="{% url 'admin_inventory' %}">Reset</a>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <section class="panel admin-section">
+        <h1>Preparation Forecast by Hotel & Restaurant</h1>
+        <p class="muted">Each account shows its categorized stock, items to use first, and today's predicted preparation quantity.</p>
+        <div class="workflow-list">
+            {% for row in account_inventory %}
+                <article class="workflow-card">
+                    <div>
+                        <h2>{{ row.account.name|default:row.account.email }}</h2>
+                        <p class="muted">{{ row.account.business_type }}{% if row.account.location %} - {{ row.account.location }}{% endif %}</p>
+                    </div>
+                    <div class="workflow-metrics">
+                        <span><strong>{{ row.item_count }}</strong> food items</span>
+                        <span><strong>{{ row.active_quantity }}</strong> units usable</span>
+                        <span><strong>{{ row.daily_prediction.predicted_demand|floatformat:1 }}</strong> units to prepare today</span>
+                    </div>
+                    {% if row.category_breakdown %}
+                        <div class="event-strip">
+                            {% for category in row.category_breakdown %}
+                                <span>{{ category.category }}: {{ category.total|floatformat:1 }} units</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if row.priority_items %}
+                        <p><strong>Use first:</strong>
+                            {% for item in row.priority_items %}
+                                {{ item.item_name }} ({{ item.category }}){% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </p>
+                    {% else %}
+                        <p class="muted">No active inventory available for preparation prediction.</p>
+                    {% endif %}
+                    <p class="muted">{{ row.daily_prediction.reason }}</p>
+                </article>
+            {% empty %}
+                <p class="empty-state">No hotel or restaurant accounts found.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel admin-section">
+        <h1>All Inventory</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Account</th>
+                    <th>Type</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th>Functions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr class="row-status-{{ item.status|slugify }}">
+                        <td>{{ item.user.name|default:item.user.email }}</td>
+                        <td>{{ item.user.business_type }}</td>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.category }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.expiry_date }}</td>
+                        <td><span class="badge status-{{ item.status|slugify }}">{{ item.status }}</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <form method="post" action="{% url 'admin_inventory_status' item.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="status" value="Used">
+                                    <button class="link-btn" type="submit">Used</button>
+                                </form>
+                                <form method="post" action="{% url 'admin_inventory_donate' item.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <button class="link-btn" type="submit">Donate</button>
+                                </form>
+                                <form method="post" action="{% url 'admin_inventory_delete' item.id %}" class="inline-form">
+                                    {% csrf_token %}
+                                    <button class="link-btn delete-link" type="submit" data-confirm-message="Delete this inventory item?">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8"><span class="empty-state">No inventory has been added for hotels or restaurants yet.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</section>
+{% endblock %}

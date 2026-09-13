@@ -1,0 +1,108 @@
+{% extends 'core/base.html' %}
+{% block title %}AI Usage Report - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <p class="eyebrow">AI report maker</p>
+        <h1>Food Usage Report</h1>
+        <p class="muted">Review the report data first. Download the PDF only when you are ready.</p>
+        <div class="hero-actions">
+            <a class="btn primary" href="{% url 'usage_report_pdf' %}">Download PDF</a>
+            <a class="btn secondary" href="{% url 'donations' %}">Back to Donations</a>
+        </div>
+    </div>
+
+    <div class="metrics">
+        <div class="metric"><span>Used</span><strong>{{ used_total|floatformat:1 }}</strong></div>
+        <div class="metric"><span>Wasted</span><strong>{{ wasted_total|floatformat:1 }}</strong></div>
+        <div class="metric"><span>Donated</span><strong>{{ donated_total|floatformat:1 }}</strong></div>
+        <div class="metric"><span>At Risk</span><strong>{{ at_risk_total|floatformat:1 }}</strong></div>
+    </div>
+</section>
+
+<section class="page two-col">
+    <div class="panel">
+        <h1>Waste Pie Chart Data</h1>
+        <canvas id="reportWasteChart"></canvas>
+        {% if not chart_values %}
+            <p class="muted">No current inventory is expired or expiring soon.</p>
+        {% endif %}
+        {{ chart_labels|json_script:"report-waste-chart-labels" }}
+        {{ chart_values|json_script:"report-waste-chart-values" }}
+    </div>
+
+    <div class="panel">
+        <h1>AI Summary</h1>
+        <p>Donation impact versus waste: <strong>{{ saved_percent }}%</strong></p>
+        {% if at_risk_total %}
+            <p>Prioritize expiring inventory and donate surplus before pickup windows close.</p>
+        {% else %}
+            <p>Current inventory is fresh. Keep checking expiry dates before adding new stock.</p>
+        {% endif %}
+        {% if wasted_total > donated_total %}
+            <p>Waste is higher than donations. Schedule NGO pickups earlier for items near expiry.</p>
+        {% elif donated_total %}
+            <p>Donation performance is healthy. Continue moving surplus food into donations.</p>
+        {% else %}
+            <p>No donation quantity is recorded yet. Use donations for excess fresh food before it becomes waste.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="page">
+    <div class="panel">
+        <h1>Waste Data</h1>
+        <table>
+            <thead><tr><th>Expiry Date</th><th>Item</th><th>Category</th><th>Quantity</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for item in waste_items %}
+                    <tr>
+                        <td>{{ item.expiry_date }}</td>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.category }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td><span class="badge status-{{ item.status|slugify }}">{{ item.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5"><span class="empty-state">No current waste-risk inventory.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="page two-col">
+    <div class="panel">
+        <h1>Donated Data</h1>
+        <table>
+            <thead><tr><th>Pickup</th><th>Item</th><th>Quantity</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for donation in donations %}
+                    <tr>
+                        <td>{{ donation.pickup_date }}</td>
+                        <td>{{ donation.display_food_name }}</td>
+                        <td>{{ donation.quantity }}</td>
+                        <td><span class="badge status-{{ donation.status|slugify }}">{{ donation.status }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4"><span class="empty-state">No donation data yet.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h1>Used Data</h1>
+        <table>
+            <thead><tr><th>Item</th><th>Category</th><th>Quantity</th></tr></thead>
+            <tbody>
+                {% for item in used_items %}
+                    <tr><td>{{ item.item_name }}</td><td>{{ item.category }}</td><td>{{ item.quantity }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="3"><span class="empty-state">No items are marked as used yet.</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

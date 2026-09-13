@@ -1,0 +1,36 @@
+{% extends 'core/base.html' %}
+{% block title %}Dashboard - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page">
+    <div class="page-head">
+        <h1>Dashboard</h1>
+        <p>Welcome back, {{ user.name }}.</p>
+    </div>
+    <div class="metrics">
+        <div class="metric"><span>Total Inventory</span><strong>{{ total_inventory }}</strong></div>
+        <div class="metric"><span>Active Items</span><strong>{{ active_items }}</strong></div>
+        <div class="metric"><span>Expiring Items</span><strong>{{ expiring_items }}</strong></div>
+        <div class="metric"><span>Expired Items</span><strong>{{ expired_items }}</strong></div>
+        <div class="metric"><span>Used Items</span><strong>{{ used_items }}</strong></div>
+        <div class="metric"><span>Donated Items</span><strong>{{ donated_items }}</strong></div>
+        <div class="metric"><span>Waste Reduced (%)</span><strong>{{ waste_reduced }}</strong></div>
+        <div class="metric"><span>Weekly Waste Graph</span><strong>7 days</strong></div>
+    </div>
+    <div class="dashboard-grid">
+        <section class="panel">
+            <h2>Weekly Waste Graph</h2>
+            <p class="muted">Track the last seven days of waste movement and compare volume against the expected demand trend.</p>
+            <canvas id="weeklyChart"></canvas>
+            {{ week_labels|json_script:"weekly-chart-labels" }}
+            {{ week_values|json_script:"weekly-chart-values" }}
+        </section>
+        <section class="panel quick-actions">
+            <h2>Quick Actions</h2>
+            <p class="muted">Use the shortcuts below to keep your inventory and donation flow on schedule.</p>
+            <a class="btn primary" href="{% url 'inventory' %}">Add Item</a>
+            <a class="btn secondary" href="{% url 'alerts' %}">Expiry Alerts</a>
+            <a class="btn secondary" href="{% url 'donations' %}">Donate Food</a>
+        </section>
+    </div>
+</section>
+{% endblock %}

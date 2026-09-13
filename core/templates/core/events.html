@@ -1,0 +1,57 @@
+{% extends 'core/base.html' %}
+{% block title %}Events & Food Demand - EcoPlate AI{% endblock %}
+{% block content %}
+<section class="page two-col">
+    <div class="panel">
+        <p class="eyebrow">Demand planning</p>
+        <h1>Create Event</h1>
+        <p class="muted">Add an upcoming event so EcoPlate can account for attendance, timing, and menu pressure.</p>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">Create Event</button>
+        </form>
+    </div>
+    
+    <div class="panel">
+        <h1>Upcoming Events</h1>
+        {% if events %}
+            {% for event in events %}
+                <div class="event-card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h3 style="margin: 0 0 5px 0;">{{ event.event_name }}</h3>
+                            <p style="margin: 3px 0; font-size: 0.9em; color: #666;">
+                                <strong>Date:</strong> {{ event.event_date }} | <strong>Type:</strong> {{ event.event_type }}
+                            </p>
+                            <p style="margin: 3px 0; font-size: 0.9em; color: #666;">
+                                <strong>Attendees:</strong> {{ event.estimated_attendees }} | <strong>Location:</strong> {{ event.location }}
+                            </p>
+                            {% if event.description %}
+                                <p style="margin: 5px 0; font-size: 0.85em; color: #555;">{{ event.description }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="row-actions">
+                            <a href="{% url 'event_detail' event.id %}" class="btn small primary">View & Predict</a>
+                            <form method="post" action="{% url 'delete_event' event.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn small danger" data-confirm-message="Archive this event?">Archive</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">No upcoming events. <a href="#" data-scroll-to-form>Create one now.</a></p>
+        {% endif %}
+        
+        {% if past_events %}
+            <h3 class="section-title">Past Events (Recent)</h3>
+            {% for event in past_events %}
+                <p style="font-size: 0.85em; color: #999;">{{ event.event_name }} - {{ event.event_date }}</p>
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
