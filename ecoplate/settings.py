@@ -11,22 +11,16 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
-from urllib.parse import unquote, urlparse
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-env_file = BASE_DIR / '.env'
-if env_file.exists():
-    for line in env_file.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith('#') or '=' not in line:
-            continue
-        key, value = line.split('=', 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -52,6 +46,9 @@ ALLOWED_HOSTS = [host.strip() for host in os.environ.get(
         'DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,testserver'
     )
 ).split(',') if host.strip()]
+for host in ('.vercel.app', '127.0.0.1', 'localhost'):
+    if host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 for vercel_host in (
     os.environ.get('VERCEL_URL', ''),
     os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', ''),
@@ -131,20 +128,23 @@ WSGI_APPLICATION = 'ecoplate.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 database_url = os.environ.get('DATABASE_URL', '').strip()
-if database_url:
-    parsed_database_url = urlparse(database_url)
-    if parsed_database_url.scheme not in {'postgres', 'postgresql'}:
-        raise ValueError('DATABASE_URL must use the postgres:// or postgresql:// scheme.')
+if database_url.startswith(('postgres://', 'postgresql://')):
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': parsed_database_url.path.lstrip('/'),
-            'USER': unquote(parsed_database_url.username or ''),
-            'PASSWORD': unquote(parsed_database_url.password or ''),
-            'HOST': parsed_database_url.hostname or '',
-            'PORT': str(parsed_database_url.port or 5432),
-        }
+        'default': dj_database_url.config(
+            default=os.environ.get('DATABASE_URL'),
+            conn_max_age=0,
+            ssl_require=True,
+        )
     }
+elif database_url.startswith('sqlite://'):
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.environ.get('DATABASE_URL'),
+            conn_max_age=0,
+        )
+    }
+elif database_url:
+    raise ValueError('DATABASE_URL must use postgres://, postgresql://, or sqlite://.')
 else:
     DATABASES = {
         'default': {
@@ -152,7 +152,6 @@ else:
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
