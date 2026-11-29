@@ -52,6 +52,7 @@
 <section class="page">
     <div class="panel">
         <h1>Waste Data</h1>
+        <div class="table-wrap">
         <table>
             <thead><tr><th>Expiry Date</th><th>Item</th><th>Category</th><th>Quantity</th><th>Status</th></tr></thead>
             <tbody>
@@ -68,12 +69,14 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </section>
 
 <section class="page two-col">
     <div class="panel">
         <h1>Donated Data</h1>
+        <div class="table-wrap">
         <table>
             <thead><tr><th>Pickup</th><th>Item</th><th>Quantity</th><th>Status</th></tr></thead>
             <tbody>
@@ -89,10 +92,12 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="panel">
         <h1>Used Data</h1>
+        <div class="table-wrap">
         <table>
             <thead><tr><th>Item</th><th>Category</th><th>Quantity</th></tr></thead>
             <tbody>
@@ -103,6 +108,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </section>
 {% endblock %}

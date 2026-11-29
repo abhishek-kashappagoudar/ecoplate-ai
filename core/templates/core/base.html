@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>{% block title %}EcoPlate AI{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'core/styles.css' %}?v=21">
+    <link rel="stylesheet" href="{% static 'core/styles.css' %}?v=22">
     {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'waste' or request.resolver_match.url_name == 'usage_report' %}
         <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     {% endif %}

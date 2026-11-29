@@ -38,6 +38,7 @@
     <div class="panel">
         <h2>Available Inventory Items</h2>
         {% if prep_plan.available_items %}
+            <div class="table-wrap">
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                 <thead>
                     <tr style="background: #f9f9f9; border-bottom: 2px solid #ddd;">
@@ -73,6 +74,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
         {% else %}
             <p>No suitable inventory items found for this event type.</p>
         {% endif %}
