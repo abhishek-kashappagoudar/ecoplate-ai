@@ -133,7 +133,8 @@ if database_url.startswith(('postgres://', 'postgresql://')):
     DATABASES = {
         'default': dj_database_url.config(
             default=os.environ.get('DATABASE_URL'),
-            conn_max_age=0,
+            conn_max_age=60,
+            conn_health_checks=True,
             ssl_require=True,
         )
     }
@@ -141,7 +142,8 @@ elif database_url.startswith('sqlite://'):
     DATABASES = {
         'default': dj_database_url.config(
             default=os.environ.get('DATABASE_URL'),
-            conn_max_age=0,
+            conn_max_age=60,
+            conn_health_checks=True,
         )
     }
 elif database_url:
@@ -151,6 +153,8 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
         }
     }
 
@@ -199,6 +203,7 @@ STORAGES = {
     },
 }
 WHITENOISE_USE_FINDERS = True
+WHITENOISE_MAX_AGE = 31536000
 
 AUTH_USER_MODEL = 'core.User'
 LOGIN_URL = 'login'
@@ -224,3 +229,7 @@ else:
     EMAIL_HOST_PASSWORD = ''
     EMAIL_USE_TLS = False
     DEFAULT_FROM_EMAIL = 'EcoPlate AI <no-reply@ecoplate.local>'
+
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True

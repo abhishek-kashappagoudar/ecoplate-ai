@@ -1,10 +1,13 @@
 from datetime import timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Donations, InventoryItems, User
+from .ai import FoodDemandAI
+from .models import Donations, InventoryItems, LocalEvent, User, WasteRecords
 
 
 class AdminInventoryTests(TestCase):
@@ -260,6 +263,48 @@ class InventoryExpiryStatusTests(TestCase):
 
         expired = InventoryItems.objects.get(item_name='Expired on Load')
         self.assertEqual(expired.status, 'Expired')
+
+    def test_dashboard_waste_creation_query_count_does_not_scale_per_item(self):
+        for index in range(25):
+            self.make_item(f'Expired {index}', -1)
+        self.client.force_login(self.restaurant)
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertLessEqual(len(queries), 12)
+        self.assertEqual(WasteRecords.objects.filter(user=self.restaurant).count(), 25)
+
+
+class FoodDemandQueryTests(TestCase):
+    def test_weekly_daily_predictions_reuse_history_and_event_queries(self):
+        user = User.objects.create_user(
+            username='demand@example.com',
+            email='demand@example.com',
+            password='password123',
+            name='Demand Restaurant',
+            role='User',
+        )
+        start = timezone.localdate()
+        LocalEvent.objects.create(
+            user=user,
+            event_name='Weekly forecast event',
+            event_type='Party',
+            event_date=start + timedelta(days=2),
+            location='Restaurant',
+            estimated_attendees=25,
+        )
+        demand_ai = FoodDemandAI(user)
+
+        with CaptureQueriesContext(connection) as queries:
+            predictions = [
+                demand_ai.predict_daily_demand(start + timedelta(days=offset))
+                for offset in range(7)
+            ]
+
+        self.assertLessEqual(len(queries), 4)
+        self.assertTrue(predictions[2]['has_events'])
 
 
 class DonationNGOSelectionTests(TestCase):

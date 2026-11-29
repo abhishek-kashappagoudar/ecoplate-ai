@@ -388,6 +388,8 @@ class FoodDemandAI:
     def __init__(self, user):
         self.user = user
         self.today = timezone.localdate()
+        self._base_daily_consumption = None
+        self._next_week_events_by_date = None
     
     def predict_demand_for_event(self, event):
         """
@@ -472,12 +474,23 @@ class FoodDemandAI:
         """
         Predict daily food demand for a specific date.
         """
-        # Check if there are events on this date
-        events_on_date = LocalEvent.objects.filter(
-            user=self.user,
-            is_active=True,
-            event_date=target_date
-        )
+        if self.today <= target_date <= self.today + timedelta(days=6):
+            if self._next_week_events_by_date is None:
+                upcoming_events = LocalEvent.objects.filter(
+                    user=self.user,
+                    is_active=True,
+                    event_date__range=(self.today, self.today + timedelta(days=6)),
+                ).order_by('event_date')
+                self._next_week_events_by_date = {}
+                for event in upcoming_events:
+                    self._next_week_events_by_date.setdefault(event.event_date, []).append(event)
+            events_on_date = self._next_week_events_by_date.get(target_date, [])
+        else:
+            events_on_date = list(LocalEvent.objects.filter(
+                user=self.user,
+                is_active=True,
+                event_date=target_date,
+            ))
         
         base_demand = self._calculate_base_daily_consumption()
         
@@ -488,14 +501,14 @@ class FoodDemandAI:
             base_demand *= 1.0
             day_type = "Normal day"
         
-        if events_on_date.exists():
+        if events_on_date:
             # Sum demand from all events on that date
             total_event_demand = sum(
-                self.predict_demand_for_event(event)['total_demand'] 
+                self.predict_demand_for_event(event)['total_demand']
                 for event in events_on_date
             )
             total_demand = base_demand + total_event_demand
-            reason = f"{day_type}. Demand predicted with {events_on_date.count()} event(s) on this date."
+            reason = f"{day_type}. Demand predicted with {len(events_on_date)} event(s) on this date."
             confidence = 85
         else:
             total_demand = base_demand
@@ -507,8 +520,15 @@ class FoodDemandAI:
             'predicted_demand': round(total_demand, 2),
             'confidence': confidence,
             'reason': reason,
-            'has_events': events_on_date.exists(),
-            'events': list(events_on_date.values('event_name', 'event_type', 'estimated_attendees'))
+            'has_events': bool(events_on_date),
+            'events': [
+                {
+                    'event_name': event.event_name,
+                    'event_type': event.event_type,
+                    'estimated_attendees': event.estimated_attendees,
+                }
+                for event in events_on_date
+            ],
         }
     
     def generate_preparation_plan(self, event, inventory_items=None):
@@ -579,6 +599,9 @@ class FoodDemandAI:
         """
         Calculate average daily food consumption from historical data.
         """
+        if self._base_daily_consumption is not None:
+            return self._base_daily_consumption
+
         # Sum all items in current inventory
         total_quantity = InventoryItems.objects.filter(
             user=self.user,
@@ -600,7 +623,8 @@ class FoodDemandAI:
         
         # Base consumption = average waste + average donation
         base_consumption = avg_waste + avg_donation
-        return max(base_consumption, total_quantity * 0.1)  # Minimum 10% of inventory
+        self._base_daily_consumption = max(base_consumption, total_quantity * 0.1)
+        return self._base_daily_consumption
     
     def _categorize_item(self, item):
         """Categorize food item by type."""

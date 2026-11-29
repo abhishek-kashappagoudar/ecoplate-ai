@@ -40,7 +40,7 @@ body {
         radial-gradient(circle at 10% 8%, rgba(231, 169, 49, .34), transparent 26rem),
         radial-gradient(circle at 92% 12%, rgba(82, 122, 60, .28), transparent 28rem),
         radial-gradient(circle at 70% 86%, rgba(216, 110, 80, .22), transparent 26rem),
-        url("restaurant-bg.png") center top / cover fixed no-repeat,
+        url("restaurant-bg.webp?v=1") center top / cover fixed no-repeat,
         linear-gradient(135deg, #f2d1ae 0%, #fff4dc 44%, #e8c6a1 100%);
     background-attachment: fixed;
     line-height: 1.55;
@@ -1025,7 +1025,7 @@ form {
         background:
             linear-gradient(135deg, rgba(36, 23, 19, .58), rgba(255, 244, 220, .7) 42%, rgba(36, 23, 19, .42)),
             radial-gradient(circle at 10% 8%, rgba(231, 169, 49, .28), transparent 22rem),
-            url("restaurant-bg.png") center top / cover scroll no-repeat,
+            url("restaurant-bg.webp?v=1") center top / cover scroll no-repeat,
             linear-gradient(135deg, #f2d1ae 0%, #fff4dc 44%, #e8c6a1 100%);
         background-attachment: scroll;
     }
@@ -1183,4 +1183,46 @@ form {
     .account-actions { flex-direction: column; }
     .hero-actions .btn { flex-basis: 100%; }
     table { min-width: 520px; }
+}
+
+@media (max-width: 768px) {
+    .module-rail {
+        gap: 8px;
+        justify-content: flex-start;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 12px;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    .module-rail .nav-pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .nav {
+        -webkit-backdrop-filter: blur(6px) saturate(1.05);
+        backdrop-filter: blur(6px) saturate(1.05);
+    }
+
+    .page, .highlights, .contact-band {
+        padding-inline: 0;
+    }
+
+    .page-head {
+        padding: .6rem 0 .45rem;
+    }
+
+    .page-head p:not(.eyebrow) {
+        color: #493a32;
+        text-shadow: 0 1px 0 rgba(255, 250, 243, .75);
+    }
+
+    .utility-row {
+        flex-wrap: wrap;
+    }
 }

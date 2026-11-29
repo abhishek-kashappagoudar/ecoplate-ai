@@ -6,7 +6,10 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
-from django.db.models import Count, Q, Sum
+from django.db.models import (
+    Case, CharField, Count, F, Q, Sum, Value, When, Window,
+)
+from django.db.models.functions import RowNumber
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -68,9 +71,19 @@ def _restore_donation_inventory(donation):
     item.save(update_fields=['quantity', 'status'])
 
 
-def _refresh_inventory(user):
-    for item in InventoryItems.objects.filter(user=user):
-        item.refresh_status()
+def _refresh_inventory(inventory_items):
+    today = timezone.localdate()
+    inventory_items.exclude(status__in=['Used', 'Donated']).update(
+        status=Case(
+            When(expiry_date__lt=today, then=Value('Expired')),
+            When(
+                expiry_date__lte=today + timedelta(days=InventoryItems.EXPIRING_SOON_DAYS),
+                then=Value('Expiring Soon'),
+            ),
+            default=Value('Active'),
+            output_field=CharField(),
+        )
+    )
 
 
 def _save_or_update_inventory_item(form, user):
@@ -100,14 +113,19 @@ def _save_or_update_inventory_item(form, user):
 def _create_waste_records(user):
     today = timezone.localdate()
     expired_items = InventoryItems.objects.filter(user=user, status='Expired')
-    for item in expired_items:
-        if not WasteRecords.objects.filter(user=user, item=item).exists():
-            WasteRecords.objects.create(
+    existing_item_ids = WasteRecords.objects.filter(user=user).values('item_id')
+    WasteRecords.objects.bulk_create(
+        [
+            WasteRecords(
                 user=user,
-                item=item,
+                item_id=item_id,
                 date=today,
-                quantity_wasted=item.quantity,
+                quantity_wasted=quantity,
             )
+            for item_id, quantity in expired_items.exclude(id__in=existing_item_ids).values_list('id', 'quantity')
+        ],
+        ignore_conflicts=True,
+    )
 
 
 def _current_inventory_waste_items(user):
@@ -530,7 +548,7 @@ def _build_usage_report_pdf(user, report):
 
 
 def _usage_report_context(user):
-    _refresh_inventory(user)
+    _refresh_inventory(InventoryItems.objects.filter(user=user))
     inventory_items = InventoryItems.objects.filter(user=user).order_by('category', 'item_name')
     donations = Donations.objects.filter(user=user).select_related('item', 'ngo').order_by('-pickup_date', '-id')
     waste_records = WasteRecords.objects.filter(user=user).select_related('item').order_by('-date', '-id')
@@ -804,30 +822,39 @@ def dashboard(request):
         return redirect('admin_portal')
     if request.user.role == 'NGO':
         return redirect('ngo_donations')
-    _refresh_inventory(request.user)
+    _refresh_inventory(InventoryItems.objects.filter(user=request.user))
     _create_waste_records(request.user)
     items = InventoryItems.objects.filter(user=request.user)
+    inventory_stats = items.aggregate(
+        total=Count('id'),
+        active=Count('id', filter=Q(status='Active')),
+        expiring=Count('id', filter=Q(status='Expiring Soon')),
+        expired=Count('id', filter=Q(status='Expired')),
+        used=Count('id', filter=Q(status='Used')),
+        donated=Count('id', filter=Q(status='Donated')),
+    )
     waste_total = WasteRecords.objects.filter(user=request.user).aggregate(total=Sum('quantity_wasted'))['total'] or 0
     donated_total = Donations.objects.filter(user=request.user).aggregate(total=Sum('quantity'))['total'] or 0
     waste_reduced = round((donated_total / (donated_total + waste_total)) * 100, 1) if donated_total + waste_total else 0
-    week_labels = []
-    week_values = []
     today = timezone.localdate()
-    for offset in range(6, -1, -1):
-        day = today - timedelta(days=offset)
-        week_labels.append(day.strftime('%a'))
-        total = WasteRecords.objects.filter(user=request.user, date=day).aggregate(total=Sum('quantity_wasted'))['total'] or 0
-        week_values.append(float(total))
+    week_start = today - timedelta(days=6)
+    daily_waste = dict(
+        WasteRecords.objects.filter(user=request.user, date__range=(week_start, today))
+        .values('date')
+        .annotate(total=Sum('quantity_wasted'))
+        .values_list('date', 'total')
+    )
+    week_days = [week_start + timedelta(days=offset) for offset in range(7)]
     context = {
-        'total_inventory': items.count(),
-        'active_items': items.filter(status='Active').count(),
-        'expiring_items': items.filter(status='Expiring Soon').count(),
-        'expired_items': items.filter(status='Expired').count(),
-        'used_items': items.filter(status='Used').count(),
-        'donated_items': items.filter(status='Donated').count(),
+        'total_inventory': inventory_stats['total'],
+        'active_items': inventory_stats['active'],
+        'expiring_items': inventory_stats['expiring'],
+        'expired_items': inventory_stats['expired'],
+        'used_items': inventory_stats['used'],
+        'donated_items': inventory_stats['donated'],
         'waste_reduced': waste_reduced,
-        'week_labels': week_labels,
-        'week_values': week_values,
+        'week_labels': [day.strftime('%a') for day in week_days],
+        'week_values': [float(daily_waste.get(day, 0) or 0) for day in week_days],
     }
     return render(request, 'core/dashboard.html', context)
 
@@ -840,7 +867,7 @@ def inventory(request):
         message = 'Inventory item added.' if created else f'{item.item_name} inventory updated.'
         messages.success(request, message)
         return redirect('inventory')
-    _refresh_inventory(request.user)
+    _refresh_inventory(InventoryItems.objects.filter(user=request.user))
     items = InventoryItems.objects.filter(user=request.user)
     status_filter = request.GET.get('status', '').strip()
     if status_filter in ['Active', 'Expiring Soon', 'Expired']:
@@ -856,7 +883,7 @@ def inventory(request):
 
 @login_required
 def alerts(request):
-    _refresh_inventory(request.user)
+    _refresh_inventory(InventoryItems.objects.filter(user=request.user))
     items = InventoryItems.objects.filter(user=request.user, status__in=['Expiring Soon', 'Expired'])
     return render(request, 'core/alerts.html', {'items': items})
 
@@ -951,7 +978,7 @@ def prediction(request):
 
 @login_required
 def waste_tracking(request):
-    _refresh_inventory(request.user)
+    _refresh_inventory(InventoryItems.objects.filter(user=request.user))
     _create_waste_records(request.user)
     waste_items = _current_inventory_waste_items(request.user)
     chart_labels, chart_values = _current_inventory_waste_breakdown(request.user)
@@ -1192,7 +1219,7 @@ def admin_inventory(request):
     if not _require_admin(request.user):
         return HttpResponseForbidden('This page is only for admin accounts.')
 
-    food_accounts = _food_business_accounts()
+    food_accounts = list(_food_business_accounts())
     form = AdminInventoryItemForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():
@@ -1202,10 +1229,10 @@ def admin_inventory(request):
         messages.success(request, f'{item.item_name} {action} {item.user.name or item.user.email}.')
         return redirect('admin_inventory')
 
-    for item in InventoryItems.objects.filter(user__in=food_accounts):
-        item.refresh_status()
+    all_food_items = InventoryItems.objects.filter(user__in=food_accounts)
+    _refresh_inventory(all_food_items)
 
-    items = InventoryItems.objects.filter(user__in=food_accounts).select_related('user')
+    items = all_food_items.select_related('user')
     account_id = request.GET.get('account')
     status = request.GET.get('status')
     business_type = request.GET.get('type')
@@ -1220,32 +1247,59 @@ def admin_inventory(request):
     if category:
         items = items.filter(category=category)
 
-    all_food_items = InventoryItems.objects.filter(user__in=food_accounts)
+    account_summaries = {
+        row['user_id']: row
+        for row in all_food_items.values('user_id').annotate(
+            item_count=Count('id'),
+            active_quantity=Sum('quantity', filter=Q(status__in=['Active', 'Expiring Soon'])),
+        )
+    }
+    category_breakdowns = {}
+    for row in all_food_items.filter(status__in=['Active', 'Expiring Soon']).values(
+        'user_id', 'category'
+    ).annotate(total=Sum('quantity'), count=Count('id')).order_by('category'):
+        category_breakdowns.setdefault(row['user_id'], []).append(row)
+
+    priority_items = {}
+    priority_queryset = InventoryItems.objects.filter(
+        user__in=food_accounts,
+        status__in=['Active', 'Expiring Soon'],
+    ).annotate(
+        priority_rank=Window(
+            expression=RowNumber(),
+            partition_by=[F('user_id')],
+            order_by=[F('expiry_date').asc(), F('category').asc(), F('item_name').asc(), F('id').asc()],
+        )
+    ).filter(priority_rank__lte=4).order_by('user_id', 'priority_rank')
+    for item in priority_queryset:
+        priority_items.setdefault(item.user_id, []).append(item)
+
+    inventory_summary = all_food_items.aggregate(
+        total_items=Count('id'),
+        total_quantity=Sum('quantity'),
+        active_items=Count('id', filter=Q(status='Active')),
+        expiring_items=Count('id', filter=Q(status='Expiring Soon')),
+        expired_items=Count('id', filter=Q(status='Expired')),
+    )
     account_inventory = []
     for account in food_accounts:
-        account_items = InventoryItems.objects.filter(user=account)
-        active_items = account_items.filter(status__in=['Active', 'Expiring Soon'])
-        category_breakdown = active_items.values('category').annotate(
-            total=Sum('quantity'),
-            count=Count('id'),
-        ).order_by('category')
+        summary = account_summaries.get(account.id, {})
         daily_prediction = FoodDemandAI(account).predict_daily_demand(timezone.localdate())
-        priority_items = active_items.order_by('expiry_date', 'category', 'item_name')[:4]
         account_inventory.append({
             'account': account,
-            'item_count': account_items.count(),
-            'active_quantity': round(active_items.aggregate(total=Sum('quantity'))['total'] or 0, 1),
-            'category_breakdown': category_breakdown,
-            'priority_items': priority_items,
+            'item_count': summary.get('item_count', 0),
+            'active_quantity': round(summary.get('active_quantity') or 0, 1),
+            'category_breakdown': category_breakdowns.get(account.id, []),
+            'priority_items': priority_items.get(account.id, []),
             'daily_prediction': daily_prediction,
         })
 
     stats = {
-        'total_items': all_food_items.count(),
-        'total_quantity': round(all_food_items.aggregate(total=Sum('quantity'))['total'] or 0, 1),
-        'active_items': all_food_items.filter(status='Active').count(),
-        'expiring_items': all_food_items.filter(status='Expiring Soon').count(),
-        'expired_items': all_food_items.filter(status='Expired').count(),
+        'total_items': inventory_summary['total_items'],
+        'total_quantity': round(inventory_summary['total_quantity'] or 0, 1),
+        'active_items': inventory_summary['active_items'],
+        'expiring_items': inventory_summary['expiring_items'],
+        'expired_items': inventory_summary['expired_items'],
     }
 
     return render(request, 'core/admin_inventory.html', {
