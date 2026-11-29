@@ -8,6 +8,10 @@
   ],
   "routes": [
     {
+      "src": "/static/(.*)",
+      "dest": "ecoplate/wsgi.py"
+    },
+    {
       "src": "/(.*)",
       "dest": "ecoplate/wsgi.py"
     }
